@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مُنبئ الدرجة الدراسية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#222222;
+    --ink-soft:#6B6B6B;
+    --ink-faint:#9C9C9C;
+    --line:#E6E6E6;
+    --accent:#A8362B;
+    --accent-light:#F5E2DF;
+    --card:#FFFFFF;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:#FFFFFF;
+    color:var(--ink);
+    font-family:'Tajawal', sans-serif;
+    min-height:100vh;
+    padding:48px 20px 80px;
+  }
+  .sheet{
+    max-width:760px;
+    margin:0 auto;
+  }
+  .section-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-faint);
+    letter-spacing:0.08em;
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .section-label::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--line);
+  }
+  .field-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px 28px;
+    margin-bottom:34px;
+  }
+  .field{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 16px 12px;
+    position:relative;
+  }
+  .field label{
+    display:block;
+    font-size:13.5px;
+    font-weight:500;
+    color:var(--ink);
+    margin-bottom:9px;
+  }
+  .field .hint{
+    font-size:11.5px;
+    color:var(--ink-faint);
+    font-weight:400;
+  }
+  .field .row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .field input[type="range"]{
+    flex:1;
+    -webkit-appearance:none;
+    appearance:none;
+    height:4px;
+    border-radius:2px;
+    background:var(--line);
+    outline:none;
+  }
+  .field input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--accent);
+    cursor:pointer;
+    border:2px solid var(--card);
+    box-shadow:0 0 0 1px var(--accent);
+  }
+  .field input[type="range"]::-moz-range-thumb{
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--accent);
+    cursor:pointer;
+    border:2px solid var(--card);
+    box-shadow:0 0 0 1px var(--accent);
+  }
+  .field .value-box{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:15px;
+    font-weight:500;
+    color:var(--accent);
+    min-width:46px;
+    text-align:center;
+    background:var(--accent-light);
+    border-radius:6px;
+    padding:4px 2px;
+  }
+  .submit-row{
+    display:flex;
+    justify-content:center;
+    margin:38px 0 8px;
+  }
+  button#predict-btn{
+    font-family:'Cairo', sans-serif;
+    font-weight:700;
+    font-size:16px;
+    color:#fff;
+    background:var(--ink);
+    border:none;
+    border-radius:8px;
+    padding:14px 46px;
+    cursor:pointer;
+    transition:transform 0.12s ease, background 0.15s ease;
+  }
+  button#predict-btn:hover{ background:var(--accent); }
+  button#predict-btn:active{ transform:scale(0.97); }
+
+  .result-wrap{
+    margin-top:40px;
+    display:none;
+  }
+  .result-wrap.show{ display:block; animation:rise 0.35s ease; }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(10px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .result-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:30px 28px;
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .result-card::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-right:6px solid var(--grade-color, var(--accent));
+  }
+  .result-card .score-num{
+    font-family:'Cairo', sans-serif;
+    font-weight:700;
+    font-size:56px;
+    color:var(--grade-color, var(--accent));
+    line-height:1;
+    margin-bottom:14px;
+  }
+  .result-card .grade-text{
+    font-size:19px;
+    font-weight:500;
+    color:var(--ink);
+    margin-bottom:0;
+  }
+  @media (max-width:640px){
+    .field-grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+
+  <div class="section-label" style="margin-top:0;">بيانات المذاكرة</div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="study_hours">عدد ساعات المذاكرة يوميًا <span class="hint">(1–10 ساعات)</span></label>
+      <div class="row">
+        <input type="range" id="study_hours" min="1" max="10" step="0.5" value="4">
+        <span class="value-box" id="study_hours_val">4</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="study_days">عدد أيام المذاكرة أسبوعيًا <span class="hint">(1–7 أيام)</span></label>
+      <div class="row">
+        <input type="range" id="study_days" min="1" max="7" step="1" value="4">
+        <span class="value-box" id="study_days_val">4</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="review_days">عدد أيام المراجعة قبل الامتحان <span class="hint">(1–14 يوم)</span></label>
+      <div class="row">
+        <input type="range" id="review_days" min="1" max="14" step="1" value="7">
+        <span class="value-box" id="review_days_val">7</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="focus_level">مستوى التركيز <span class="hint">(1–10)</span></label>
+      <div class="row">
+        <input type="range" id="focus_level" min="1" max="10" step="1" value="5">
+        <span class="value-box" id="focus_level_val">5</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">نمط الحياة اليومي</div>
+  <div class="field-grid">
+    <div class="field">
+      <label for="sleep_hours">عدد ساعات النوم يوميًا <span class="hint">(4–9 ساعات)</span></label>
+      <div class="row">
+        <input type="range" id="sleep_hours" min="4" max="9" step="0.5" value="7">
+        <span class="value-box" id="sleep_hours_val">7</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="internet_hours">عدد ساعات الإنترنت يوميًا <span class="hint">(0.5–8 ساعات)</span></label>
+      <div class="row">
+        <input type="range" id="internet_hours" min="0.5" max="8" step="0.5" value="3">
+        <span class="value-box" id="internet_hours_val">3</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="leisure_hours">عدد ساعات وقت الفراغ يوميًا <span class="hint">(0.5–6 ساعات)</span></label>
+      <div class="row">
+        <input type="range" id="leisure_hours" min="0.5" max="6" step="0.5" value="2">
+        <span class="value-box" id="leisure_hours_val">2</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="submit-row">
+    <button id="predict-btn" type="button">احسب الدرجة المتوقعة</button>
+  </div>
+
+  <div class="result-wrap" id="result-wrap">
+    <div class="result-card" id="result-card">
+      <div class="score-num" id="score-num">٠٫٠٪</div>
+      <div class="grade-text" id="grade-text">عاش اوي 🔥</div>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+const MODEL = {
+  columns: ["study_hours_per_day","study_days_per_week","sleep_hours_per_day","internet_hours_per_day","focus_level_1_10","leisure_hours_per_day","review_days_before_exam","sleep_hours_sq"],
+  w: [29.446190051215392, 22.462284376553104, 6.743325531065829, -10.998096497649458, 22.22351048004623, -4.316721144933652, 23.891449800896712, 5.07737641603241],
+  b: 22.43975719450961,
+  x_min: {study_hours_per_day:1.0, study_days_per_week:1.0, sleep_hours_per_day:4.0, internet_hours_per_day:0.5, focus_level_1_10:1.0, leisure_hours_per_day:0.5, review_days_before_exam:1.0, sleep_hours_sq:16.0},
+  x_max: {study_hours_per_day:10.0, study_days_per_week:7.0, sleep_hours_per_day:9.0, internet_hours_per_day:8.0, focus_level_1_10:10.0, leisure_hours_per_day:6.0, review_days_before_exam:14.0, sleep_hours_sq:81.0}
+};
+
+const sliderIds = {
+  study_hours_per_day: "study_hours",
+  study_days_per_week: "study_days",
+  sleep_hours_per_day: "sleep_hours",
+  internet_hours_per_day: "internet_hours",
+  focus_level_1_10: "focus_level",
+  leisure_hours_per_day: "leisure_hours",
+  review_days_before_exam: "review_days"
+};
+
+Object.entries(sliderIds).forEach(([key, id]) => {
+  const slider = document.getElementById(id);
+  const out = document.getElementById(id + "_val");
+  slider.addEventListener("input", () => {
+    out.textContent = formatNum(parseFloat(slider.value));
+  });
+});
+
+function formatNum(n){
+  return (Math.round(n * 10) / 10).toString().replace(".0", "");
+}
+
+function toArabicDigits(str){
+  const map = {"0":"٠","1":"١","2":"٢","3":"٣","4":"٤","5":"٥","6":"٦","7":"٧","8":"٨","9":"٩"};
+  return str.replace(/[0-9]/g, d => map[d]);
+}
+
+function gradeInfo(score){
+  let color, message;
+  if (score >= 90) {
+    color = "#1D9E75";
+    message = "الدكتورة 🩺";
+  } else if (score >= 80) {
+    color = "#639922";
+    message = "عاش اوي 🔥";
+  } else if (score >= 70) {
+    color = "#639922";
+    message = "عاش اوي 🔥";
+  } else if (score >= 60) {
+    color = "#BA7517";
+    message = "فلت من تنضيف المواشي 🐄";
+  } else if (score >= 50) {
+    color = "#BA7517";
+    message = "معهد تنضيف مواشي 🐄";
+  } else {
+    color = "#A32D2D";
+    message = "متروحش تمتحن اكرملك 💀";
+  }
+  return { color, message };
+}
+
+document.getElementById("predict-btn").addEventListener("click", () => {
+  const raw = {
+    study_hours_per_day: parseFloat(document.getElementById("study_hours").value),
+    study_days_per_week: parseFloat(document.getElementById("study_days").value),
+    sleep_hours_per_day: parseFloat(document.getElementById("sleep_hours").value),
+    internet_hours_per_day: parseFloat(document.getElementById("internet_hours").value),
+    focus_level_1_10: parseFloat(document.getElementById("focus_level").value),
+    leisure_hours_per_day: parseFloat(document.getElementById("leisure_hours").value),
+    review_days_before_exam: parseFloat(document.getElementById("review_days").value)
+  };
+  raw.sleep_hours_sq = raw.sleep_hours_per_day ** 2;
+
+  let score = MODEL.b;
+
+  MODEL.columns.forEach((col, i) => {
+    const min = MODEL.x_min[col];
+    const max = MODEL.x_max[col];
+    const norm = (raw[col] - min) / (max - min);
+    score += norm * MODEL.w[i];
+  });
+
+  score = Math.max(0, Math.min(100, score));
+
+  const info = gradeInfo(score);
+  document.getElementById("result-card").style.setProperty("--grade-color", info.color);
+  document.getElementById("score-num").textContent = toArabicDigits(score.toFixed(1)) + "٪";
+  document.getElementById("grade-text").textContent = info.message;
+  document.getElementById("grade-text").style.color = info.color;
+
+  document.getElementById("result-wrap").classList.add("show");
+  document.getElementById("result-wrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+</script>
+
+</body>
+</html>
